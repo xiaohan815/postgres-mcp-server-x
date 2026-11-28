@@ -1,7 +1,7 @@
 {
   "name": "postgres-mcp-server-x",
-  "version": "1.0.0",
-  "description": "Extended PostgreSQL MCP server with opt-in write and column comment tools",
+  "version": "1.0.1",
+  "description": "Extended PostgreSQL MCP server with transactional write and column comment tools",
   "type": "module",
   "bin": {
     "postgres-mcp-server-x": "dist/index.js"
@@ -15,7 +15,7 @@
   "scripts": {
     "build": "tsc && shx chmod +x dist/*.js",
     "prepare": "npm run build",
-    "test": "npm run build && node --test test/sql.test.js",
+    "test": "npm run build && node --test test/*.test.js",
     "test:integration": "npm run build && node test/integration.mjs && node test/mcp.integration.mjs"
   },
   "keywords": [

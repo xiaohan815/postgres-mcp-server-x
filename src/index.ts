@@ -36,7 +36,7 @@ resourceBaseUrl.search = "";
 resourceBaseUrl.hash = "";
 
 const server = new Server(
-  { name: "postgres-mcp-server-x", version: "1.0.0" },
+  { name: "postgres-mcp-server-x", version: "1.0.1" },
   { capabilities: { resources: {}, tools: {} } },
 );
 
@@ -136,6 +136,13 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     {
       name: "query",
       description: "Run one SQL statement in a read-only transaction",
+      // Arbitrary SQL can invoke functions/extensions that contact external systems.
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
       inputSchema: {
         type: "object",
         properties: { sql: { type: "string", description: "One SQL statement" } },
@@ -146,6 +153,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
       {
         name: "execute_sql",
         description: "Execute one SQL statement in a write transaction and commit it",
+        annotations: {
+          readOnlyHint: false,
+          destructiveHint: true,
+          idempotentHint: false,
+          openWorldHint: true,
+        },
         inputSchema: {
           type: "object",
           properties: { sql: { type: "string", description: "One SQL statement; transaction-control statements are rejected" } },
@@ -155,6 +168,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
       {
         name: "execute_batch",
         description: "Execute SQL statements atomically in order; any failure rolls back the whole batch",
+        annotations: {
+          readOnlyHint: false,
+          destructiveHint: true,
+          idempotentHint: false,
+          openWorldHint: true,
+        },
         inputSchema: {
           type: "object",
           properties: {
@@ -166,6 +185,14 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
       {
         name: "comment_columns",
         description: "Set or clear PostgreSQL column comments atomically with safely quoted identifiers and text",
+        // Comments can replace or clear existing metadata; repeating the same batch
+        // leaves the same final comments. The SQL target is fixed to column comments.
+        annotations: {
+          readOnlyHint: false,
+          destructiveHint: true,
+          idempotentHint: true,
+          openWorldHint: false,
+        },
         inputSchema: {
           type: "object",
           properties: {

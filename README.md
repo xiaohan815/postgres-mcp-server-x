@@ -25,7 +25,7 @@ Codex 配置示例：
 ```toml
 [mcp_servers.postgres_x]
 command = "npx"
-args = ["-y", "postgres-mcp-server-x@1.0.0", "postgresql://user:password@host:5432/database"]
+args = ["-y", "postgres-mcp-server-x@1.0.1", "postgresql://user:password@host:5432/database"]
 
 [mcp_servers.postgres_x.env]
 POSTGRES_MCP_SCHEMA = "ai_agent"
@@ -43,6 +43,23 @@ POSTGRES_MCP_WRITE_ENABLED=false
 ```
 
 单批默认最多 10,000 项，可通过 `POSTGRES_MCP_MAX_BATCH_SIZE` 调整。数据库账号自身的权限仍然生效；MCP 不会绕过 PostgreSQL 权限。
+
+## MCP 工具注解
+
+从 `1.0.1` 起，`tools/list` 为每个工具返回四个标准行为提示：
+
+| 工具 | `readOnlyHint` | `destructiveHint` | `idempotentHint` | `openWorldHint` |
+| --- | --- | --- | --- | --- |
+| `query` | `true` | `false` | `true` | `true` |
+| `execute_sql` | `false` | `true` | `false` | `true` |
+| `execute_batch` | `false` | `true` | `false` | `true` |
+| `comment_columns` | `false` | `true` | `true` | `false` |
+
+`query` 使用只读数据库事务。按 MCP 规范，`destructiveHint` 和 `idempotentHint` 仅在 `readOnlyHint=false` 时有意义。三个接受 SQL 的工具可能调用数据库函数或扩展，因此保守声明 `openWorldHint=true`。
+
+`comment_columns` 只生成字段注释 SQL，作用范围为当前连接的数据库；它可以覆盖或清空已有注释，因此声明 `destructiveHint=true`。相同参数重复调用后，最终字段注释相同，因此声明 `idempotentHint=true`。
+
+这些注解供客户端理解工具行为，实际执行仍受数据库权限和写入开关控制。`1.0.1` 保留现有 SQL 执行逻辑及默认开启写入的行为。
 
 ## 字段注释示例
 
